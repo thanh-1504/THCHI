@@ -8,6 +8,18 @@ Extends the root `CLAUDE.md`. TD is `docs/technical-design.md`, BA is `docs/busi
 - Call `ts-fsrs` only inside `src/scheduler/`. Do not change the FSRS configuration there, because it would break review schedules (TD 5.2).
 - Do not edit `src/generated/` by hand. Prisma generates it.
 
+## Layers
+
+Controller → Service → Repository (TD 2). `test/repository-pattern.spec.ts` checks this.
+
+- **Features** live in `src/features/<name>/`. One feature calls another through its exported service, never its repository: `auth` creates accounts through `UsersService.create(tx, data)`.
+- **Repository** (`<table>.repository.ts`, next to its module): the only place that queries the database. It decides no business rule and throws no `ApiException`. Limits and times come in as parameters.
+- **Service and worker:** business rules only. They never import `PrismaService` or the generated Prisma client. Take row types from `<name>.types.ts`, which declares only the fields the service needs and does not import Prisma.
+- **Transactions:** the service opens one with `TransactionRunner.run` and passes `tx` to repositories, but never queries with `tx` itself.
+- **Conditional updates stay one statement** inside the repository. Splitting one into a read and a write lets two requests at once both pass the check.
+- **Database errors** such as `P2002` are turned into a plain result by the repository.
+- `queue/otp-queue.ts` receives `tx` only so that pg-boss saves the job in the same transaction.
+
 ## Study and review sessions
 
 - Completing a session writes all results in one transaction. A repeated request returns the earlier result and adds nothing (TD 5.1).

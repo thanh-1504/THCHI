@@ -36,7 +36,9 @@ Tested in step 0: NestJS 11, Prisma 7 and ts-fsrs 5.4 run together as ES modules
 | Source organisation | One repo, pnpm workspace: `apps/web`, `apps/api`, `packages/shared` | Share Zod schemas and types between both sides |
 | Zod in NestJS | nestjs-zod | Validate input with the same schemas as the frontend |
 | Queue, scheduled jobs | pg-boss | Runs on the existing PostgreSQL, no Redis needed |
-| Passwords | argon2 | Secure password hashing |
+| Passwords | argon2 | Secure password hashing. Pinned to 0.44: 0.45 crashes on Node 22.12 |
+| Access tokens, cookies | @nestjs/jwt, cookie-parser | Sign access tokens, read the refresh token cookie |
+| Forms with Zod | @hookform/resolvers | Use the shared Zod schemas in React Hook Form |
 | Reading Excel/CSV | exceljs | Read import files |
 | Sending email | Resend | Chosen. Called through an intermediate layer so that dev does not send real email |
 | Storing images and audio | S3-compatible service | Keep files off the application server |
@@ -60,11 +62,25 @@ The API and worker share source code but run as separate processes, so that bulk
 
 **Import directions:** `apps/web` and `apps/api` may only import `packages/shared`, not each other. `packages/shared` does not import from `apps`.
 
+**Layers in `apps/api`:** Controller → Service → Repository.
+
+| Layer | Does | Does not |
+|---|---|---|
+| Controller | Receives the request, validates input, calls a service | Business rules, queries |
+| Service, worker | Business rules, decides which writes belong in one transaction | Query the database |
+| Repository | Queries, one file per table | Business rules, user-facing errors |
+
+This keeps business rules readable apart from queries. The detailed rules are in `apps/api/CLAUDE.md`.
+
+**Folders in `apps/api/src`:** each feature is a folder in `features/`. Shared code stays outside it: `config/` (environment variables), `common/`, `prisma/`, `mail/`, `queue/`, `rate-limit/` and `scheduler/`. A feature uses another one through its exported service, never its repository. Create a folder only when it gets its first file.
+
 | Module | Responsible for |
 |---|---|
 | auth | OTP registration, sign-in, Google, password reset, account deletion |
-| content | Courses, lessons, words, files, import |
-| study | Study sessions, review sessions, creating questions, grading |
+| users | User accounts |
+| courses | Courses, lessons, words, files, import |
+| study | Study sessions, creating questions, grading |
+| review | Review sessions |
 | scheduler | Wraps ts-fsrs, calculates levels |
 | notebook | Notebook, hibernation, self-added words |
 | progress | KN, streaks, streak shields |
@@ -102,10 +118,11 @@ Conventions:
 
 | Table | Main columns | Notes |
 |---|---|---|
-| users | **id**, email, password_hash, google_id, display_name, role, status, delete_after, reminder_mode | email is unique, ignoring case. status: active, waiting for deletion |
-| pending_registrations | **id**, email, password_hash, display_name, otp_hash, expires_at, attempts, last_sent_at | No row in users until the right OTP is entered |
+| users | **id**, email, password_hash, google_id, display_name, role, status, delete_after, reminder_mode | email is unique and always stored in lower case. password_hash is empty for accounts created with Google. status: active, waiting for deletion |
+| pending_registrations | **id**, email, password_hash, display_name, otp_hash, expires_at, attempts, last_sent_at, otp_job_id | No row in users until the right OTP is entered. An email can have several rows; each code works only for its own row. otp_hash is empty until the worker creates the code. otp_job_id is the newest sending job; the worker skips older ones |
 | password_resets | **id**, user_id, token_hash, expires_at, used_at | Expires after 15 minutes |
-| auth_sessions | **id**, user_id, refresh_token_hash, expires_at, revoked_at | Can be revoked on sign-out or account deletion |
+| auth_sessions | **id**, user_id, refresh_token_hash, expires_at, revoked_at | Expires after 30 days. Can be revoked on sign-out or account deletion |
+| rate_limit_hits | **id**, key, created_at | One row per counted call. key is an HMAC of the email or IP |
 
 ### 3.2 Content
 
@@ -222,7 +239,7 @@ All library calls are in the scheduler module. The three examples in US-403 are 
 3. Write email_logs first, then send; skip if the time slot already exists.
 4. Retry temporary errors within the same hour. Stop sending to addresses that do not exist.
 
-OTP and password reset emails use a priority queue and a separate sender address.
+OTP and password reset emails use a priority queue and a separate sender address. The OTP job carries only the registration id: the worker creates the code, stores its hash, then sends the email.
 
 **Dev environment:** by default, email is not really sent but written to the log and a file for viewing, including OTPs. To try real sending, set a Resend API key. Until a domain is verified, Resend only allows sending to the Resend account owner's own email.
 
@@ -236,8 +253,8 @@ OTP and password reset emails use a priority queue and a separate sender address
 
 ## 6. Security
 
-- The short-lived 15-minute access token is kept in page memory; the refresh token is in an httpOnly cookie.
-- Passwords, OTPs and reset tokens are stored only as hashes.
+- The short-lived 15-minute access token is kept in page memory; the refresh token is in an httpOnly cookie, lasts 30 days from sign-in and is not replaced on each use.
+- Passwords, OTPs, reset tokens and refresh tokens are stored only as hashes. OTPs use an HMAC with a secret key, because a plain hash of 6 digits is easy to guess.
 - Limit calls by IP and email for sign-in, OTP and forgotten password.
 - Every Notebook and session query filters by the signed-in user.
 - Admin APIs check the role on the server. The first Admin account is created by a command at installation; there is no registration screen for it.

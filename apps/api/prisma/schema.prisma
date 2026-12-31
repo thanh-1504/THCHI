@@ -32,3 +32,74 @@ model Course {
 
   @@map("courses")
 }
+
+enum UserRole {
+  LEARNER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING_DELETION
+}
+
+enum ReminderMode {
+  HOURLY
+  ONCE
+  OFF
+}
+
+model User {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  email        String        @unique
+  passwordHash String?       @map("password_hash")
+  googleId     String?       @unique @map("google_id")
+  displayName  String        @map("display_name")
+  role         UserRole      @default(LEARNER)
+  status       UserStatus    @default(ACTIVE)
+  deleteAfter  DateTime?     @map("delete_after") @db.Timestamptz(3)
+  reminderMode ReminderMode  @default(ONCE) @map("reminder_mode")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions     AuthSession[]
+
+  @@map("users")
+}
+
+model PendingRegistration {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  email        String
+  passwordHash String    @map("password_hash")
+  displayName  String    @map("display_name")
+  otpHash      String?   @map("otp_hash")
+  expiresAt    DateTime? @map("expires_at") @db.Timestamptz(3)
+  attempts     Int       @default(0)
+  lastSentAt   DateTime  @map("last_sent_at") @db.Timestamptz(3)
+  otpJobId     String    @map("otp_job_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([email])
+  @@map("pending_registrations")
+}
+
+model AuthSession {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+model RateLimitHit {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+
+  @@index([key, createdAt])
+  @@map("rate_limit_hits")
+}

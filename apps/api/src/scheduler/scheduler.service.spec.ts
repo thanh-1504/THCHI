@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { levelFromStability, SchedulerService, type ReviewResult } from './scheduler.service.js';
+import { levelFromStability, SchedulerService } from './scheduler.service.js';
+import type { ReviewResult } from './scheduler.types.js';
 
 const service = new SchedulerService();
 
-/** Mô phỏng người học luôn ôn đúng ngày hẹn. */
 function simulate(answers: boolean[]): ReviewResult[] {
   const results: ReviewResult[] = [];
   let at = new Date('2026-01-01T02:15:00Z');

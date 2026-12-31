@@ -93,6 +93,12 @@ TD is `docs/technical-design.md`. BA is `docs/business-analysis.md`. US is `docs
 - The API returns errors in one common format, declared in `packages/shared`.
 - Every business rule implemented in code needs a test that cites its BR or US code.
 
+**One file, one purpose**
+- Each file holds one component, hook, service, repository, or group of functions that do the same job. Move anything with another purpose to its own file.
+- A page only puts parts together. It does not contain forms, illustrations or child components.
+- In `apps/api`, put interfaces and types in `<name>.types.ts`, not in controller, service or repository files.
+- Exception: Props used by only one component stay in that component's file.
+
 **Security and data**
 - Do not run `prisma migrate reset` or any command that deletes data without asking the user first.
 - Do not commit `.env` (`.gitignore`).
