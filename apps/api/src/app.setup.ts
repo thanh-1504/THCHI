@@ -2,10 +2,9 @@ import type { INestApplication } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { ApiExceptionFilter } from './common/api-exception.filter.js';
-import { ENV } from './common/env.token.js';
-import type { Env } from './env.js';
+import { ENV } from './config/env.token.js';
+import type { Env } from './config/env.js';
 
-// Cấu hình dùng chung cho main.ts và test.
 export function setupApp(app: INestApplication): Env {
   const env = app.get<Env>(ENV);
   app.setGlobalPrefix('api');

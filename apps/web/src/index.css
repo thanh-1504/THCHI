@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* Quicksand, giấy phép OFL: xem public/fonts/OFL.txt */
 @font-face {
   font-family: "Quicksand";
   font-weight: 400 700;
@@ -45,8 +44,6 @@
   }
 }
 
-/* Khung ô nhập: viền và quầng sáng chuyển mượt khi chọn ô. */
-/* Đặt ở layer components để các trạng thái bên dưới luôn ghi đè được. */
 @layer components {
   .field-box {
     border: 1px solid var(--color-field);

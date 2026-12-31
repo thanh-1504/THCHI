@@ -22,7 +22,6 @@ export async function resendOtp(input: ResendOtpInput): Promise<Registration> {
   return registrationSchema.parse((await http.post('/auth/resend-otp', input)).data);
 }
 
-// Trả null khi chưa đăng nhập hoặc phiên đã hết hạn.
 export async function refreshSession(signal?: AbortSignal): Promise<AuthSession | null> {
   try {
     return authSessionSchema.parse((await http.post('/auth/refresh', undefined, { signal })).data);

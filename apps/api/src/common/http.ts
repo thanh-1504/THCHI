@@ -1,4 +1,3 @@
-// Phần của request/response Express mà API dùng, để không phải thêm @types/express.
 export interface HttpRequest {
   ip?: string;
   cookies: Record<string, string | undefined>;

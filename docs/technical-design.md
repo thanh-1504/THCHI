@@ -72,11 +72,15 @@ The API and worker share source code but run as separate processes, so that bulk
 
 This keeps business rules readable apart from queries. The detailed rules are in `apps/api/CLAUDE.md`.
 
+**Folders in `apps/api/src`:** each feature is a folder in `features/`. Shared code stays outside it: `config/` (environment variables), `common/`, `prisma/`, `mail/`, `queue/`, `rate-limit/` and `scheduler/`. A feature uses another one through its exported service, never its repository. Create a folder only when it gets its first file.
+
 | Module | Responsible for |
 |---|---|
 | auth | OTP registration, sign-in, Google, password reset, account deletion |
-| content | Courses, lessons, words, files, import |
-| study | Study sessions, review sessions, creating questions, grading |
+| users | User accounts |
+| courses | Courses, lessons, words, files, import |
+| study | Study sessions, creating questions, grading |
+| review | Review sessions |
 | scheduler | Wraps ts-fsrs, calculates levels |
 | notebook | Notebook, hibernation, self-added words |
 | progress | KN, streaks, streak shields |

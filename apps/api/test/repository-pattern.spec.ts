@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 const SRC = join(import.meta.dirname, '..', 'src');
 
-// Chỉ repository và thư mục prisma/ được chạm vào Prisma.
 const mayQuery = (file: string) => file.endsWith('.repository.ts') || /^(prisma|generated)\//.test(file);
 
 const FORBIDDEN = [
@@ -21,7 +20,7 @@ describe('Thiết kế kỹ thuật mục 2: chỉ repository truy vấn databas
     .filter((file) => !mayQuery(file));
 
   it('service, worker và controller không gọi Prisma trực tiếp', () => {
-    expect(files).toContain('auth/registration.service.ts');
+    expect(files).toContain('features/auth/registration/registration.service.ts');
     const found = files
       .map((file) => ({ file, rules: violations(readFileSync(join(SRC, file), 'utf8')) }))
       .filter(({ rules }) => rules.length > 0);

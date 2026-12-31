@@ -5,7 +5,6 @@ import { ZodError } from 'zod';
 import { ApiException, validationFailed } from './api.exception.js';
 import type { HttpResponse } from './http.js';
 
-// Mọi lỗi của API ra ngoài theo apiErrorSchema trong packages/shared.
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(ApiExceptionFilter.name);
@@ -30,14 +29,12 @@ export class ApiExceptionFilter implements ExceptionFilter {
   }
 }
 
-// Lỗi từ body-parser (body quá lớn, sai mã hóa) không phải HttpException nhưng có statusCode.
 function statusOf(exception: unknown): number {
   if (exception instanceof HttpException) return exception.getStatus();
   const status = exception instanceof Error && 'statusCode' in exception ? exception.statusCode : undefined;
   return typeof status === 'number' ? status : 500;
 }
 
-// Mỗi trường giữ câu báo lỗi đầu tiên.
 function fromZod(error: unknown): ApiException {
   const fields: Record<string, string> = {};
   for (const issue of error instanceof ZodError ? error.issues : []) {

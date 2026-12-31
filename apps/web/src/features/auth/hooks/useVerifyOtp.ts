@@ -5,15 +5,13 @@ import { useNavigate } from 'react-router';
 import { toApiError } from '../../../lib/apiError';
 import { resendOtp, verifyOtp } from '../api/authApi';
 import { clearPending, savePending, setResendAfter } from '../lib/pendingRegistration';
-import { useStartSession } from '../lib/session';
 import { useResendCountdown } from './useResendCountdown';
+import { useStartSession } from './useStartSession';
 
 interface Notice {
   kind: 'error' | 'info';
   text: string;
-  // Mã vừa nhập bị từ chối.
   invalidCode?: boolean;
-  // Email đã có tài khoản: gợi ý đăng nhập (US-101, E7).
   suggestLogin?: boolean;
 }
 
@@ -35,7 +33,6 @@ export function useVerifyOtp(registrationId: string, next: string) {
     onError: (error) => {
       const detail = toApiError(error);
       const suggestLogin = detail.code === 'EMAIL_IN_USE';
-      // Mất mạng thì giữ mã để bấm lại; các lỗi khác cần nhập mã khác.
       const offline = detail.code === 'INTERNAL_ERROR';
       setNotice({ kind: 'error', text: detail.message, invalidCode: !offline && !suggestLogin, suggestLogin });
       if (!offline) setCode('');
@@ -58,7 +55,6 @@ export function useVerifyOtp(registrationId: string, next: string) {
         setResendAfter(detail.retryAfterSeconds);
         countdown.sync();
         setNotice({ kind: 'info', text: 'Chưa gửi lại được. Hãy chờ hết thời gian đếm ngược nhé.' });
-        // Nút gửi lại vừa biến mất, nên đưa focus về ô mã.
         inputRef.current?.focus();
       } else {
         setNotice({ kind: 'error', text: detail.message, suggestLogin: detail.code === 'EMAIL_IN_USE' });

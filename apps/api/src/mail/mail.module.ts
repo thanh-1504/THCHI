@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { ENV } from '../common/env.token.js';
-import type { Env } from '../env.js';
+import { ENV } from '../config/env.token.js';
+import type { Env } from '../config/env.js';
 import { DevMailSender } from './dev-mail-sender.js';
 import { MailSender } from './mail-sender.js';
 

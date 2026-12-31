@@ -17,11 +17,9 @@ export const errorCodeSchema = z.enum([
 
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 
-// Định dạng lỗi chung của mọi API.
 export const apiErrorSchema = z.object({
   code: errorCodeSchema,
   message: z.string(),
-  // Tên trường → câu báo lỗi hiện tại trường đó.
   fields: z.record(z.string(), z.string()).optional(),
   retryAfterSeconds: z.number().int().nonnegative().optional(),
 });

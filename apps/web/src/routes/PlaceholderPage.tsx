@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { GuestLayout } from '../layouts/GuestLayout';
 
-// Trang tạm cho những màn hình chưa làm.
 export function PlaceholderPage({ title }: { title: string }) {
   return (
     <GuestLayout title={title}>

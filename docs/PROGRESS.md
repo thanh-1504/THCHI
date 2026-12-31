@@ -6,8 +6,8 @@ Updated: 31/12/2026. This file records the current status. Rules are in [CLAUDE.
 
 - **Milestone:** 1, Study and review, in the dev environment. No domain or server yet.
 - **Done:** step 0, project setup.
-- **In progress:** step 1, [US-101](tasks/us-101-register-otp.md), on branch `feat/us-101-register-otp`. The UI is approved and the backend is built and reviewed. It waits for the user to try the screens (Stop 3). Nothing is committed yet.
-- **Next:** Stop 3, then commit when the user asks, then US-102.
+- **In progress:** step 1, [US-101](tasks/us-101-register-otp.md), on branch `feat/us-101-register-otp`. The UI is approved and the backend is built and reviewed. It waits for the user to try the screens (Stop 3). US-101 is committed locally, not pushed; the move to `features/` is not committed yet.
+- **Next:** Stop 3, then commit the move when the user asks, then US-102.
 
 | Step | Stories | Status |
 |---|---|---|
@@ -29,7 +29,8 @@ Updated: 31/12/2026. This file records the current status. Rules are in [CLAUDE.
 - Migration `auth_register` applied to the dev and test databases.
 - Code reviewed by the `code-reviewer` agent: no critical problems, and the confirmed problems in US-101 are fixed.
 - `/health` and `healthSchema` removed.
-- Repository pattern applied to the whole API: all queries moved out of services and the worker into `*.repository.ts`, with a test that guards the rule. No API, table or screen changed. This change has not been through the `code-reviewer` agent.
+- Repository pattern applied to the whole API: all queries moved out of services and the worker into `*.repository.ts`, with a test that guards the rule. No API, table or screen changed.
+- Folders rearranged: `auth` and `users` are in `src/features/`, environment variables in `src/config/`. `otp-worker.ts` is now `send-otp.job.ts`. The repository and folder changes have not been through the `code-reviewer` agent.
 
 D1 to D20 pass as automated tests. D21 to D26 were checked in a browser with `pnpm dev`.
 
@@ -38,10 +39,10 @@ D1 to D20 pass as automated tests. D21 to D26 were checked in a browser with `pn
 | Where | Files |
 |---|---|
 | `packages/shared/src` | New `auth.ts`, `error.ts`; `index.ts` re-exports them |
-| `apps/web/src/features/auth` | New: `pages/`, `components/`, `hooks/`, `lib/` (session, return path, pending registration), `api/` (`authApi.ts` calls the API). Other features import only from its `index.ts` |
+| `apps/web/src/features/auth` | New: `pages/`, `components/`, `hooks/`, `lib/` (access token, return path, pending registration), `api/` (`authApi.ts` calls the API). Other features import only from its `index.ts` |
 | `apps/web/src` | New `App.tsx`, `routes/`, `layouts/`, `components/`, `config/`, `lib/`, `assets/` (two mascots) and `features/home/`; changed `main.tsx`, `index.css`; deleted `api.ts` and `HomePage.tsx` (now in `features/home/`) |
 | `apps/web/public/fonts` | Quicksand font and its licence |
-| `apps/api` | New in `src`: `auth/`, `common/`, `rate-limit/`, `mail/`, `queue/`, `worker.ts`, `worker.module.ts`, `app.setup.ts`; new `prisma/transaction-runner.ts`, `test/auth-register.spec.ts`, `test/repository-pattern.spec.ts` and the migration `auth_register`; changed `schema.prisma`, `app.module.ts`, `main.ts`, `env.ts`, `prisma.service.ts`, `vitest.config.ts`, `test/database.spec.ts`; deleted `src/health/` |
+| `apps/api` | New in `src`: `features/auth/`, `features/users/`, `config/` (`env.ts` moved here), `common/`, `rate-limit/`, `mail/`, `queue/`, `worker.ts`, `worker.module.ts`, `app.setup.ts`; new `prisma/transaction-runner.ts`, `test/auth-register.spec.ts`, `test/repository-pattern.spec.ts` and the migration `auth_register`; changed `schema.prisma`, `app.module.ts`, `main.ts`, `prisma.service.ts`, `vitest.config.ts`, `test/database.spec.ts`; deleted `src/health/` |
 | Root | `pnpm-workspace.yaml` (argon2 may run its install script), `pnpm-lock.yaml`, and `package.json` in `apps/api` and `apps/web` |
 | `docs/images` | Added by the user: `home_page.png`, `register.png`, `verify_otp.png`, `masscot.webp` |
 
@@ -57,6 +58,7 @@ Q1 to Q5 are in the [task file](tasks/us-101-register-otp.md). The later ones ar
 | Resending a code | New column `otp_job_id` in `pending_registrations`, so the worker skips an outdated job |
 | Storing OTPs | HMAC with a secret key, because a plain hash of 6 digits is easy to guess |
 | Repository pattern | Services hold business rules only, repositories hold every query. Rules in `apps/api/CLAUDE.md` |
+| Folders | One folder per feature in `src/features/`; `courses` replaces `content`, and `review` is separate from `study` |
 | Banned names | Compared by whole words, ignoring case but not accents: "Admin Hà" is rejected, "Badminton" and "Quân Trí" are accepted |
 | New environment variables | `JWT_SECRET` and `HASH_SECRET`. Claude adds random values to the end of `apps/api/.env` |
 | Production | The worker refuses to start until Resend is set up |
@@ -78,7 +80,7 @@ Q1 to Q5 are in the [task file](tasks/us-101-register-otp.md). The later ones ar
 ### Next steps
 
 1. Stop 3: the user tries the screens with `pnpm dev`.
-2. Commit when the user asks.
+2. Commit the folder move when the user asks.
 3. US-102. First settle where the sign-in lock is stored (see Open questions).
 
 ## Not in the source code yet

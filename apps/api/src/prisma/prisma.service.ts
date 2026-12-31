@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { ENV } from '../common/env.token.js';
-import type { Env } from '../env.js';
+import { ENV } from '../config/env.token.js';
+import type { Env } from '../config/env.js';
 import { PrismaClient } from '../generated/prisma/client.js';
 
 @Injectable()

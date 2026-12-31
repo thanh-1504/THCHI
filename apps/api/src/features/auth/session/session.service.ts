@@ -2,18 +2,14 @@ import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { AuthSession } from '@thchi/shared';
-import { ApiException } from '../common/api.exception.js';
-import { Clock } from '../common/clock.js';
-import { HashService } from '../common/hash.service.js';
-import type { Tx } from '../prisma/transaction-runner.js';
-import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_MS } from './auth.constants.js';
+import { ApiException } from '../../../common/api.exception.js';
+import { Clock } from '../../../common/clock.js';
+import { HashService } from '../../../common/hash.service.js';
+import type { Tx } from '../../../prisma/transaction-runner.js';
+import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_MS } from '../auth.constants.js';
 import { AuthSessionRepository } from './auth-session.repository.js';
-import type { User } from './user.repository.js';
-
-export interface RefreshToken {
-  value: string;
-  expiresAt: Date;
-}
+import type { RefreshToken } from './session.types.js';
+import type { User } from '../../users/users.types.js';
 
 @Injectable()
 export class SessionService {
@@ -35,7 +31,6 @@ export class SessionService {
     return { value, expiresAt };
   }
 
-  // Refresh token không đổi sau mỗi lần dùng, để mở nhiều tab không bị đăng xuất nhầm.
   async refresh(token: string | undefined): Promise<AuthSession> {
     const user = token
       ? await this.authSessions.findActiveUser(this.hash.hmac('refresh-token', token), this.clock.now())

@@ -6,7 +6,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 if (existsSync('.env')) process.loadEnvFile('.env');
 const url = process.env.TEST_DATABASE_URL;
 
-// Chỉ chạy khi có database test riêng, để không đụng dữ liệu dev.
 describe.skipIf(!url)('API với PostgreSQL thật', () => {
   let app: INestApplication;
 

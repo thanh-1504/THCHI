@@ -4,12 +4,7 @@ import { Clock } from '../common/clock.js';
 import { HashService } from '../common/hash.service.js';
 import type { Tx } from '../prisma/transaction-runner.js';
 import { RateLimitRepository } from './rate-limit.repository.js';
-
-export interface RateLimitRule {
-  name: string;
-  limit: number;
-  windowSeconds: number;
-}
+import type { RateLimitRule } from './rate-limit.types.js';
 
 @Injectable()
 export class RateLimitService {
@@ -19,8 +14,6 @@ export class RateLimitService {
     private readonly hits: RateLimitRepository,
   ) {}
 
-  // Đếm theo cửa sổ trượt. Gọi trong transaction: khóa theo key giữ đến khi transaction kết thúc,
-  // nên hai yêu cầu cùng lúc không vượt được giới hạn. Lần bị từ chối không được tính.
   async hit(tx: Tx, rule: RateLimitRule, subject: string): Promise<void> {
     const key = this.hash.hmac('rate-limit', `${rule.name}:${subject}`);
     await this.hits.lock(tx, key);

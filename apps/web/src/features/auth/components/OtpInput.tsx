@@ -9,7 +9,6 @@ interface OtpInputProps {
   ref: Ref<HTMLInputElement>;
 }
 
-// Một ô nhập thật phủ lên 6 khung, nên dán mã, bàn phím và trình đọc màn hình đều dùng được.
 export function OtpInput({ value, onChange, invalid, describedBy, ref }: OtpInputProps) {
   const [focused, setFocused] = useState(false);
   const active = Math.min(value.length, OTP_LENGTH - 1);
@@ -30,7 +29,6 @@ export function OtpInput({ value, onChange, invalid, describedBy, ref }: OtpInpu
         ref={ref}
         value={value}
         onChange={(event) => onChange(event.target.value.replace(/\D/g, '').slice(0, OTP_LENGTH))}
-        // Con trỏ bị ẩn nên luôn đặt ở cuối, để khung đang chọn khớp với chỗ sẽ gõ.
         onSelect={({ currentTarget: input }) => {
           const end = input.value.length;
           if (input.selectionStart === input.selectionEnd && input.selectionStart !== end) input.setSelectionRange(end, end);

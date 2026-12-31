@@ -14,9 +14,7 @@ const PASSWORD = 'mat-khau-bi-mat-8472';
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
-// Đồng hồ, mã OTP và hộp thư giả; API, worker, pg-boss và PostgreSQL là thật.
 const clock = { offset: 0, now: () => new Date(Date.now() + clock.offset) };
-// Đặt giờ cố định để kiểm tra đúng ranh giới từng giây.
 const freeze = (time: number) => vi.spyOn(clock, 'now').mockImplementation(() => new Date(time));
 const otp = { next: null as string | null, generate: () => otp.next ?? otp.random(), random: () => String(Math.floor(Math.random() * 1e6)).padStart(6, '0') };
 const mailbox = {
@@ -31,7 +29,6 @@ const mailbox = {
   },
 };
 
-// Test của Nest chỉ ghi lỗi; truyền logger khi cần soi log.
 async function start(logger?: LoggerService): Promise<{
   app: INestApplication;
   worker: INestApplicationContext;
@@ -43,7 +40,7 @@ async function start(logger?: LoggerService): Promise<{
   const { setupApp } = await import('../src/app.setup.js');
   const { Clock } = await import('../src/common/clock.js');
   const { MailSender } = await import('../src/mail/mail-sender.js');
-  const { OtpGenerator } = await import('../src/auth/otp-generator.js');
+  const { OtpGenerator } = await import('../src/features/auth/registration/otp-generator.js');
 
   const builder = (module: unknown) => {
     const testing = Test.createTestingModule({ imports: [module as typeof AppModule] }).overrideProvider(Clock).useValue(clock);
@@ -88,7 +85,6 @@ describe.skipIf(!url)('US-101: đăng ký bằng email và OTP', () => {
     otp.next = null;
     mailbox.sent = [];
     mailbox.failures = 0;
-    // Database test riêng: dọn dữ liệu của lần chạy trước.
     await prisma.pendingRegistration.deleteMany();
     await prisma.user.deleteMany();
     await prisma.rateLimitHit.deleteMany();
@@ -110,7 +106,6 @@ describe.skipIf(!url)('US-101: đăng ký bằng email và OTP', () => {
   const lastCode = () => /\b\d{6}\b/.exec(mailbox.sent.at(-1)?.text ?? '')?.[0] ?? '';
   const otherThan = (...codes: string[]) => ['111111', '222222', '333333'].find((code) => !codes.includes(code)) ?? '';
 
-  // Đăng ký và chờ email; trả về id cùng mã vừa nhận.
   const register = async (email: string, more: Record<string, unknown> = {}) => {
     const before = mailbox.sent.length;
     const response = await post('register', form(email, more));
@@ -211,7 +206,6 @@ describe.skipIf(!url)('US-101: đăng ký bằng email và OTP', () => {
     clock.offset = 60 * SECOND;
     otp.next = '654321';
     await post('resend-otp', { registrationId });
-    // Mã cũ hết hiệu lực ngay, kể cả khi worker chưa gửi mã mới.
     expect(errorOf(await post('verify-otp', { registrationId, code: oldCode })).code).toBe('OTP_INCORRECT');
     await waitForMails(2);
     expect(errorOf(await post('verify-otp', { registrationId, code: oldCode })).code).toBe('OTP_INCORRECT');
@@ -228,7 +222,6 @@ describe.skipIf(!url)('US-101: đăng ký bằng email và OTP', () => {
     } finally {
       worker = await startWorker();
     }
-    // Chờ worker xử lý xong cả hai job rồi mới đếm email.
     await vi.waitFor(async () => {
       const jobs = await prisma.$queryRaw<{ state: string }[]>`
         SELECT state::text FROM pgboss.job WHERE data->>'registrationId' = ${registrationId}`;
@@ -259,10 +252,22 @@ describe.skipIf(!url)('US-101: đăng ký bằng email và OTP', () => {
     const response = await post('register', form('d9@example.com'));
     expect(response.status).toBe(409);
     expect(errorOf(response).code).toBe('EMAIL_IN_USE');
-    // Chờ quá một chu kỳ lấy job của worker để chắc chắn không có email thứ hai.
     await new Promise((resolve) => setTimeout(resolve, 1500));
     expect(mailbox.sent).toHaveLength(1);
     expect(await prisma.pendingRegistration.count()).toBe(0);
+  });
+
+  it('US-101 E7: gửi lại mã bị từ chối khi lượt đăng ký khác đã xác minh cùng email', async () => {
+    const owner = await register('d9-b@example.com');
+    const other = await register('d9-b@example.com');
+    expect((await post('verify-otp', owner)).status).toBe(200);
+    const before = await prisma.pendingRegistration.findUniqueOrThrow({ where: { id: other.registrationId } });
+
+    clock.offset = 60 * SECOND;
+    const response = await post('resend-otp', { registrationId: other.registrationId });
+    expect(response.status).toBe(409);
+    expect(errorOf(response).code).toBe('EMAIL_IN_USE');
+    expect(await prisma.pendingRegistration.findUniqueOrThrow({ where: { id: other.registrationId } })).toEqual(before);
   });
 
   it('D10 US-101 E8: chữ hoa và khoảng trắng quanh email không tạo email khác', async () => {
@@ -306,7 +311,6 @@ describe.skipIf(!url)('US-101: đăng ký bằng email và OTP', () => {
     expect(errorOf(await post('verify-otp', { registrationId: other.registrationId, code: owner.code })).code).toBe('OTP_INCORRECT');
     expect((await post('verify-otp', owner)).status).toBe(200);
     expect((await prisma.user.findFirstOrThrow()).displayName).toBe('Chủ email');
-    // Lượt còn lại không tạo được tài khoản thứ hai.
     expect(errorOf(await post('verify-otp', other)).code).toBe('EMAIL_IN_USE');
     expect(await prisma.user.count()).toBe(1);
   });
@@ -324,7 +328,6 @@ describe.skipIf(!url)('US-101: đăng ký bằng email và OTP', () => {
     const response = await post('register', form('d16@example.com'));
     const { registrationId } = registrationSchema.parse(response.body);
     await vi.waitFor(() => expect(mailbox.failures).toBe(0), { timeout: 5000, interval: 20 });
-    // Nhập sai khi mã đầu chưa đến: mã gửi lại vẫn có đủ 5 lần thử.
     expect(errorOf(await post('verify-otp', { registrationId, code: '000001' })).code).toBe('OTP_INCORRECT');
     await waitForMails(1, 20_000);
     expect((await prisma.pendingRegistration.findUniqueOrThrow({ where: { id: registrationId } })).attempts).toBe(0);
@@ -363,7 +366,6 @@ describe.skipIf(!url)('US-101: đăng ký bằng email và OTP', () => {
     expect(errorOf(sixth)).toMatchObject({ code: 'RATE_LIMITED', retryAfterSeconds: 15 * 60 });
     expect(sixth.headers.get('Retry-After')).toBe('900');
 
-    // Gửi lại mã cũng tính vào cùng giới hạn, và lần bị từ chối không làm mất mã đang có.
     freeze(start + MINUTE);
     expect(errorOf(await post('resend-otp', { registrationId })).code).toBe('RATE_LIMITED');
     expect((await prisma.pendingRegistration.findUniqueOrThrow({ where: { id: registrationId } })).otpHash).not.toBeNull();
@@ -395,7 +397,6 @@ describe.skipIf(!url)('US-101: đăng ký bằng email và OTP', () => {
     otp.next = '907351';
     const pending = await post('register', form('d19@example.com'));
     const { registrationId } = registrationSchema.parse(pending.body);
-    // Soi ngay lúc job chờ thử lại, vì pg-boss xóa nội dung lỗi khi job chạy xong.
     const whileRetrying = await vi.waitFor(async () => {
       const dump = await dumpDatabase();
       expect(dump.includes('Không gửi được email mã xác nhận.')).toBe(true);
@@ -406,11 +407,9 @@ describe.skipIf(!url)('US-101: đăng ký bằng email và OTP', () => {
     const afterSignUp = await dumpDatabase();
 
     for (const dump of [whileRetrying, afterSignUp]) {
-      // Bản dump phải có cả bảng của app lẫn job của pg-boss.
       expect(dump.includes('d19@example.com')).toBe(true);
       expect(dump.includes(`"registrationId": "${registrationId}"`)).toBe(true);
       expect(dump.includes(PASSWORD)).toBe(false);
-      // Mã đứng riêng, không tính dãy số trùng tình cờ trong id hay giờ.
       expect(/(?<![0-9a-zA-Z.-])907351(?![0-9a-zA-Z-])/.test(dump)).toBe(false);
       expect(token.length > 30 && dump.includes(token)).toBe(false);
     }
@@ -426,7 +425,6 @@ describe.skipIf(!url)('US-101: đăng ký bằng email và OTP', () => {
     vi.spyOn(process.stderr, 'write').mockImplementation(capture);
     vi.stubEnv('NODE_ENV', 'production');
     const mainBase = base;
-    // Tắt worker chính để mã chắc chắn đi qua tiến trình production.
     await worker.close();
     const production = await start(new ConsoleLogger());
     try {

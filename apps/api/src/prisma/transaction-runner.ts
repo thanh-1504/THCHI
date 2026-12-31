@@ -4,8 +4,6 @@ import { PrismaService } from './prisma.service.js';
 
 export type Tx = Prisma.TransactionClient;
 
-// Service quyết định những thao tác nào phải thành công cùng nhau, rồi truyền tx cho repository.
-// Service không tự truy vấn bằng tx.
 @Injectable()
 export class TransactionRunner {
   constructor(private readonly prisma: PrismaService) {}

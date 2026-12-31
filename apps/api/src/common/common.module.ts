@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common';
-import { loadEnv } from '../env.js';
+import { loadEnv } from '../config/env.js';
 import { Clock } from './clock.js';
-import { ENV } from './env.token.js';
+import { ENV } from '../config/env.token.js';
 import { HashService } from './hash.service.js';
 
 @Global()

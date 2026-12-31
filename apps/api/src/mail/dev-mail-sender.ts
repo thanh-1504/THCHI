@@ -6,7 +6,6 @@ import { type Mail, MailSender } from './mail-sender.js';
 
 const FOLDER = '.dev-mail';
 
-// Chỉ dùng ở dev: ghi email, gồm cả mã OTP, ra log và file.
 @Injectable()
 export class DevMailSender extends MailSender {
   private readonly logger = new Logger(DevMailSender.name);

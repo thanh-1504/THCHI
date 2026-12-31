@@ -12,8 +12,9 @@ Extends the root `CLAUDE.md`. TD is `docs/technical-design.md`, BA is `docs/busi
 
 Controller → Service → Repository (TD 2). `test/repository-pattern.spec.ts` checks this.
 
+- **Features** live in `src/features/<name>/`. One feature calls another through its exported service, never its repository: `auth` creates accounts through `UsersService.create(tx, data)`.
 - **Repository** (`<table>.repository.ts`, next to its module): the only place that queries the database. It decides no business rule and throws no `ApiException`. Limits and times come in as parameters.
-- **Service and worker:** business rules only. They never import `PrismaService` or the generated Prisma client. Take row types from the repository.
+- **Service and worker:** business rules only. They never import `PrismaService` or the generated Prisma client. Take row types from `<name>.types.ts`, which declares only the fields the service needs and does not import Prisma.
 - **Transactions:** the service opens one with `TransactionRunner.run` and passes `tx` to repositories, but never queries with `tx` itself.
 - **Conditional updates stay one statement** inside the repository. Splitting one into a read and a write lets two requests at once both pass the check.
 - **Database errors** such as `P2002` are turned into a plain result by the repository.

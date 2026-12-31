@@ -1,22 +1,12 @@
 import { Body, Controller, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
-import {
-  type AuthSession,
-  registerSchema,
-  type Registration,
-  resendOtpSchema,
-  verifyOtpSchema,
-} from '@thchi/shared';
-import { createZodDto } from 'nestjs-zod';
-import { ENV } from '../common/env.token.js';
-import type { HttpRequest, HttpResponse } from '../common/http.js';
-import type { Env } from '../env.js';
+import type { AuthSession, Registration } from '@thchi/shared';
+import { ENV } from '../../config/env.token.js';
+import type { HttpRequest, HttpResponse } from '../../common/http.js';
+import type { Env } from '../../config/env.js';
 import { REFRESH_COOKIE, REFRESH_COOKIE_PATH } from './auth.constants.js';
-import { RegistrationService } from './registration.service.js';
-import { SessionService } from './session.service.js';
-
-class RegisterDto extends createZodDto(registerSchema) {}
-class VerifyOtpDto extends createZodDto(verifyOtpSchema) {}
-class ResendOtpDto extends createZodDto(resendOtpSchema) {}
+import { RegisterDto, ResendOtpDto, VerifyOtpDto } from './registration/registration.dto.js';
+import { RegistrationService } from './registration/registration.service.js';
+import { SessionService } from './session/session.service.js';
 
 @Controller('auth')
 export class AuthController {
