@@ -32,3 +32,80 @@ model Course {
 
   @@map("courses")
 }
+
+enum UserRole {
+  LEARNER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING_DELETION
+}
+
+enum ReminderMode {
+  HOURLY
+  ONCE
+  OFF
+}
+
+// Email luôn lưu chữ thường; migration có ràng buộc CHECK để giữ điều này.
+model User {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  email        String        @unique
+  // Trống khi tài khoản tạo bằng Google (US-102).
+  passwordHash String?       @map("password_hash")
+  googleId     String?       @unique @map("google_id")
+  displayName  String        @map("display_name")
+  role         UserRole      @default(LEARNER)
+  status       UserStatus    @default(ACTIVE)
+  deleteAfter  DateTime?     @map("delete_after") @db.Timestamptz(3)
+  reminderMode ReminderMode  @default(ONCE) @map("reminder_mode")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions     AuthSession[]
+
+  @@map("users")
+}
+
+// Một email có thể có nhiều lượt đăng ký; mỗi mã chỉ dùng cho lượt của nó (US-101, E13).
+model PendingRegistration {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  email        String
+  passwordHash String    @map("password_hash")
+  displayName  String    @map("display_name")
+  // Trống cho đến khi worker tạo mã.
+  otpHash      String?   @map("otp_hash")
+  expiresAt    DateTime? @map("expires_at") @db.Timestamptz(3)
+  attempts     Int       @default(0)
+  lastSentAt   DateTime  @map("last_sent_at") @db.Timestamptz(3)
+  // Job gửi mã mới nhất; worker bỏ qua các job cũ hơn.
+  otpJobId     String    @map("otp_job_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([email])
+  @@map("pending_registrations")
+}
+
+model AuthSession {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+// key là HMAC của email hoặc IP, không lưu bản gốc.
+model RateLimitHit {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+
+  @@index([key, createdAt])
+  @@map("rate_limit_hits")
+}

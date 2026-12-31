@@ -12,5 +12,9 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'] },
+  test: {
+    include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'],
+    // Khóa chỉ dùng cho test, để test không phụ thuộc vào .env.
+    env: { JWT_SECRET: 'test-jwt-secret-'.repeat(3), HASH_SECRET: 'test-hash-secret-'.repeat(3) },
+  },
 });

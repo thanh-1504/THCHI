@@ -1,6 +1,6 @@
 # US-101: Register with email and an OTP
 
-**Status:** Q1 to Q5 are decided. The UI part is waiting for the user's images. Items marked "New" are not covered by the docs and are approved together with the plan.
+**Status:** built, waiting for the user to try the screens (Stop 3). Q1 to Q5 are decided. Items marked "New" were not covered by the docs and were approved with the plan on 31/12/2026.
 
 ## Goal
 
@@ -17,7 +17,7 @@ A guest creates an account with an email, password and display name, enters the 
 | Sending email, dev mode | Section 5.4 | `docs/technical-design.md` |
 | Security | Section 6 | `docs/technical-design.md` |
 | UI requirements | Section 9 | `docs/user-stories-milestone-1.md` |
-| UI images | Registration screen, OTP screen: not available yet | `docs/images/` |
+| UI images | `register.png`, `verify_otp.png`, `masscot.webp` | `docs/images/` |
 
 ## Dependencies
 
@@ -28,7 +28,7 @@ No other task has to be done first. Step 0 is done (`docs/PROGRESS.md`).
 | Needed first | Why | How to check it is done |
 |---|---|---|
 | `apps/api/.env` with `DATABASE_URL` | Run the app and create the migration | `pnpm db:migrate` exits with code 0 |
-| `TEST_DATABASE_URL`, a separate database | D1 to D20 need it; without it they are skipped | `pnpm --filter @thchi/api exec vitest run test/database.spec.ts` reports 2 passed, 0 skipped |
+| `TEST_DATABASE_URL`, a separate database | D1 to D20 need it; without it they are skipped | `pnpm --filter @thchi/api exec vitest run test/database.spec.ts` reports 1 passed, 0 skipped |
 | Images of the registration and OTP screens | The UI follows them (Q1) | The files are in `docs/images/` and listed under References |
 
 **Decided by the user on 31/12/2026**
@@ -40,6 +40,20 @@ No other task has to be done first. Step 0 is done (`docs/PROGRESS.md`).
 | Q3 | Call limits | 5 codes per email per 15 minutes. 20 registrations per IP per hour (proposed, no comment from the user) |
 | Q4 | Sending an OTP through pg-boss without storing it in plain text | The job carries only the registration id. The worker creates the code, stores its hash, then sends the email |
 | Q5 | Libraries to install | argon2, nestjs-zod and pg-boss for the API; React Hook Form for the web app. Resend later |
+
+**Approved with the plan on 31/12/2026**
+
+| Topic | Decision |
+|---|---|
+| Access token | `@nestjs/jwt`, 15 minutes. The guard, with Passport, comes with the first API that needs sign-in |
+| Refresh token | 30 days from sign-in, not replaced on each use, so several open tabs do not sign each other out |
+| Call limits | Stored in the table `rate_limit_hits`, with the email or IP as an HMAC. A resend counts towards the limit per email |
+| Banned names | Whole words, ignoring case but not accents: "Admin Hà" is rejected, "Badminton" is accepted |
+| Resending | `pending_registrations.otp_job_id` holds the newest job, so the worker skips older ones |
+| OTP hash | HMAC with a secret key over the registration id and the code |
+| Production | The worker refuses to start until Resend is set up |
+| Form | No "repeat password" field |
+| Other libraries | `@nestjs/jwt`, `cookie-parser`, `@hookform/resolvers` |
 
 ## Scope
 

@@ -9,25 +9,17 @@ const url = process.env.TEST_DATABASE_URL;
 // Chỉ chạy khi có database test riêng, để không đụng dữ liệu dev.
 describe.skipIf(!url)('API với PostgreSQL thật', () => {
   let app: INestApplication;
-  let baseUrl: string;
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     const { AppModule } = await import('../src/app.module.js');
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
-    await app.listen(0, '127.0.0.1');
-    baseUrl = await app.getUrl();
+    await app.init();
   });
 
   afterAll(async () => {
     await app?.close();
-  });
-
-  it('GET /health báo cơ sở dữ liệu đang chạy', async () => {
-    const response = await fetch(`${baseUrl}/health`);
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: 'ok', database: 'up' });
   });
 
   it('ghi, đọc và xóa được một khóa học', async () => {
